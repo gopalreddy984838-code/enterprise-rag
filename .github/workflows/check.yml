@@ -1,0 +1,75 @@
+
+name: Verify GitHub OIDC with AWS
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  check-oidc:
+    name: Verify OIDC Authentication
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # STEP 1: Generate GitHub OIDC token
+      - name: Generate and inspect OIDC token
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const token = await core.getIDToken("sts.amazonaws.com");
+
+            if (!token) {
+              throw new Error("OIDC token generation failed");
+            }
+
+            const payload = JSON.parse(
+              Buffer.from(
+                token.split('.')[1],
+                'base64url'
+              ).toString()
+            );
+
+            console.log("OIDC token generated successfully");
+            console.log("OIDC token claims:");
+
+            console.log(JSON.stringify({
+              iss: payload.iss,
+              aud: payload.aud,
+              sub: payload.sub,
+              repository: payload.repository,
+              ref: payload.ref,
+              exp: payload.exp
+            }, null, 2));
+
+            console.log("Actual token hidden for security.");
+
+      # STEP 2: Authenticate with AWS
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      # STEP 3: Verify AWS identity
+      - name: Verify AWS identity
+        run: |
+          echo "Checking AWS authentication..."
+          aws sts get-caller-identity
+
+      # STEP 4: Success
+      - name: OIDC authentication completed
+        run: |
+          echo "================================"
+          echo "GitHub OIDC token generated"
+          echo "AWS IAM role assumed"
+          echo "AWS authentication successful"
+          echo "================================"
