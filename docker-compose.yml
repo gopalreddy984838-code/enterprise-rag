@@ -1,0 +1,41 @@
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    command: ["--config", "/app/config.yaml", "--host", "0.0.0.0", "--port", "4000"]
+    ports: ["4000:4000"]
+    env_file: [.env]
+    volumes: ["./litellm_config.yaml:/app/config.yaml:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports: ["8080:8080"]
+    env_file: [.env]
+    environment:
+      LITELLM_PROXY_URL: http://litellm:4000/v1
+    depends_on:
+      litellm:
+        condition: service_healthy
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    ports: ["8501:8501"]
+    env_file: [.env]
+    environment:
+      BACKEND_URL: http://api:8080
+    depends_on: [api]
+  evals:
+    build:
+      context: .
+      dockerfile: Dockerfile.evals
+    ports: ["8502:8502"]
+    env_file: [.env]
+    environment:
+      BACKEND_URL: http://api:8080
+    depends_on: [api]

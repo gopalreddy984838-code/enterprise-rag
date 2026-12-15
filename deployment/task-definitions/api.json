@@ -1,0 +1,100 @@
+{
+  "family": "enterprise-rag-api",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "${ECS_EXECUTION_ROLE_ARN}",
+  "taskRoleArn": "${ECS_TASK_ROLE_ARN}",
+  "containerDefinitions": [
+    {
+      "name": "api",
+      "image": "${API_IMAGE_URI}",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "LITELLM_PROXY_URL",
+          "value": "http://litellm:4000/v1"
+        },
+        {
+          "name": "LITELLM_CHAT_ALIAS",
+          "value": "chat"
+        },
+        {
+          "name": "LITELLM_EVAL_ALIAS",
+          "value": "evaluation"
+        },
+        {
+          "name": "STRICT_STARTUP",
+          "value": "false"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "NEON_DB_URL",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:NEON_DB_URL::"
+        },
+        {
+          "name": "JINA_API_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:JINA_API_KEY::"
+        },
+        {
+          "name": "QDRANT_URL",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:QDRANT_URL::"
+        },
+        {
+          "name": "QDRANT_API_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:QDRANT_API_KEY::"
+        },
+        {
+          "name": "UPSTASH_REDIS_REST_URL",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:UPSTASH_REDIS_REST_URL::"
+        },
+        {
+          "name": "UPSTASH_REDIS_REST_TOKEN",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:UPSTASH_REDIS_REST_TOKEN::"
+        },
+        {
+          "name": "LITELLM_MASTER_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:LITELLM_MASTER_KEY::"
+        },
+        {
+          "name": "RAG_API_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:RAG_API_KEY::"
+        },
+        {
+          "name": "LOGFIRE_TOKEN",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:LOGFIRE_TOKEN::"
+        },
+        {
+          "name": "LANGSMITH_API_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:LANGSMITH_API_KEY::"
+        },
+        {
+          "name": "AICREDITS_API_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:AICREDITS_API_KEY::"
+        },
+        {
+          "name": "AICREDITS_BASE_URL",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:AICREDITS_BASE_URL::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/enterprise-rag/api",
+          "awslogs-region": "${AWS_REGION}",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}

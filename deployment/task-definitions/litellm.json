@@ -1,0 +1,88 @@
+{
+  "family": "enterprise-rag-litellm",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "${ECS_EXECUTION_ROLE_ARN}",
+  "taskRoleArn": "${ECS_TASK_ROLE_ARN}",
+  "containerDefinitions": [
+    {
+      "name": "litellm",
+      "image": "${LITELLM_IMAGE_URI}",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 4000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "AICREDITS_CHAT_MODEL",
+          "value": "chat"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "NEON_DB_URL",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:NEON_DB_URL::"
+        },
+        {
+          "name": "JINA_API_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:JINA_API_KEY::"
+        },
+        {
+          "name": "QDRANT_URL",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:QDRANT_URL::"
+        },
+        {
+          "name": "QDRANT_API_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:QDRANT_API_KEY::"
+        },
+        {
+          "name": "UPSTASH_REDIS_REST_URL",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:UPSTASH_REDIS_REST_URL::"
+        },
+        {
+          "name": "UPSTASH_REDIS_REST_TOKEN",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:UPSTASH_REDIS_REST_TOKEN::"
+        },
+        {
+          "name": "LITELLM_MASTER_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:LITELLM_MASTER_KEY::"
+        },
+        {
+          "name": "RAG_API_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:RAG_API_KEY::"
+        },
+        {
+          "name": "LOGFIRE_TOKEN",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:LOGFIRE_TOKEN::"
+        },
+        {
+          "name": "LANGSMITH_API_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:LANGSMITH_API_KEY::"
+        },
+        {
+          "name": "AICREDITS_API_KEY",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:AICREDITS_API_KEY::"
+        },
+        {
+          "name": "AICREDITS_BASE_URL",
+          "valueFrom": "${APPLICATION_SECRET_ARN}:AICREDITS_BASE_URL::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/enterprise-rag/litellm",
+          "awslogs-region": "${AWS_REGION}",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}

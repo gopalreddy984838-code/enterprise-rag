@@ -1,0 +1,44 @@
+name: Deploy Enterprise RAG to ECS
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main, deployment]
+permissions:
+  contents: read
+  id-token: write
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - name: Build and push images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          docker build -f Dockerfile.backend -t "$REGISTRY/${{ vars.ECR_API }}:$TAG" .
+          docker push "$REGISTRY/${{ vars.ECR_API }}:$TAG"
+          docker build -f Dockerfile.ui -t "$REGISTRY/${{ vars.ECR_UI }}:$TAG" .
+          docker push "$REGISTRY/${{ vars.ECR_UI }}:$TAG"
+          docker build -f Dockerfile.evals -t "$REGISTRY/${{ vars.ECR_EVALS }}:$TAG" .
+          docker push "$REGISTRY/${{ vars.ECR_EVALS }}:$TAG"
+          docker pull ghcr.io/berriai/litellm:main-latest
+          docker tag ghcr.io/berriai/litellm:main-latest "$REGISTRY/${{ vars.ECR_LITELLM }}:$TAG"
+          docker push "$REGISTRY/${{ vars.ECR_LITELLM }}:$TAG"
+      - name: Deployment handoff validation
+        run: |
+          echo "Images pushed. Register the four rendered task definitions and update the corresponding ECS services."
+          echo "See DEPLOYMENT_README.md: task-definition JSON contains placeholders requiring real ARNs and image URIs."

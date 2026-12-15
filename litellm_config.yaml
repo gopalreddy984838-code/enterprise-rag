@@ -1,0 +1,34 @@
+
+model_list:
+  - model_name: chat
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/AICREDITS_API_KEY
+      api_base: os.environ/AICREDITS_BASE_URL
+
+  - model_name: fallback
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/AICREDITS_API_KEY
+      api_base: os.environ/AICREDITS_BASE_URL
+
+  - model_name: evaluation
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/AICREDITS_API_KEY
+      api_base: os.environ/AICREDITS_BASE_URL
+
+router_settings:
+  num_retries: 2
+  timeout: 90
+  fallbacks:
+    - chat: [fallback]
+    - evaluation: [fallback]
+
+litellm_settings:
+  drop_params: true
+  set_verbose: false
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DIRECT_LLMLITE_URL
